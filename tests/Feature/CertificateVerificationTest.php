@@ -1,0 +1,257 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\InterviewGrade;
+use App\Models\Certificate;
+use App\Models\Course;
+use App\Models\PerformanceReport;
+use App\Models\Student;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class CertificateVerificationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_search_page_renders(): void
+    {
+        $this->get(route('certificates.search'))
+            ->assertOk()
+            ->assertSee('Verify your certificate')
+            ->assertSee('Official registry')
+            ->assertSee('Tamper-proof records');
+    }
+
+    public function test_search_redirects_to_the_certificate_ignoring_case_and_whitespace(): void
+    {
+        $certificate = Certificate::factory()->create(['code' => 'CERT-10224']);
+
+        $this->get(route('certificates.search', ['code' => '  cert-10224 ']))
+            ->assertRedirect(route('certificates.show', $certificate->code));
+    }
+
+    public function test_search_reports_unknown_codes(): void
+    {
+        $this->get(route('certificates.search', ['code' => 'CERT-00000']))
+            ->assertOk()
+            ->assertSee('Certificate ID not found');
+    }
+
+    public function test_search_treats_overlong_codes_as_not_found(): void
+    {
+        $this->get(route('certificates.search', ['code' => str_repeat('A', 200)]))
+            ->assertOk()
+            ->assertSee('Certificate ID not found');
+    }
+
+    public function test_certificate_page_shows_course_student_and_performance(): void
+    {
+        $student = Student::factory()->create(['full_name' => 'Mariam Adel Hassan', 'email' => 'mariam@example.com']);
+        $course = Course::factory()->create(['title' => 'Full-Stack Web Development']);
+        $certificate = Certificate::factory()->for($student)->for($course)->create([
+            'code' => 'CERT-10224',
+            'cycle_number' => 14,
+            'issued_on' => '2026-09-12',
+        ]);
+        PerformanceReport::factory()->for($certificate)->create([
+            'attendance' => 96,
+            'interview_grade' => InterviewGrade::VeryGood,
+            'interview_note' => 'Clear thinker with strong fundamentals.',
+            'interviewer_name' => 'Omar Fathy',
+        ]);
+
+        $this->get(route('certificates.show', 'CERT-10224'))
+            ->assertOk()
+            ->assertSee('✓ Verified')
+            ->assertSee('Full-Stack Web Development')
+            ->assertSee('12 Sep 2026')
+            ->assertSee('Mariam Adel Hassan')
+            ->assertSee('MA')
+            ->assertSee('mailto:mariam@example.com', false)
+            ->assertSee('96%')
+            ->assertSee('Very Good')
+            ->assertSee('bg-teal-600', false)
+            ->assertDontSee('grade-perfect', false)
+            ->assertSee('Clear thinker with strong fundamentals.')
+            ->assertSee('Omar Fathy');
+    }
+
+    public function test_interview_video_is_a_click_to_load_youtube_embed(): void
+    {
+        $certificate = Certificate::factory()->create();
+        PerformanceReport::factory()->for($certificate)->create([
+            'interview_video_url' => 'https://youtu.be/dQw4w9WgXcQ?si=share',
+        ]);
+
+        $this->get(route('certificates.show', $certificate->code))
+            ->assertOk()
+            ->assertSee('data-youtube-embed="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1', false)
+            ->assertSee('https://www.youtube.com/watch?v=dQw4w9WgXcQ', false)
+            ->assertSee('https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg', false)
+            ->assertSee('youtube-embed.js', false)
+            ->assertDontSee('<video', false);
+    }
+
+    public function test_non_youtube_video_links_are_not_rendered(): void
+    {
+        $certificate = Certificate::factory()->create();
+        PerformanceReport::factory()->for($certificate)->create([
+            'interview_note' => 'Solid work.',
+            'interview_video_url' => 'https://example.com/interview.mp4',
+        ]);
+
+        $this->get(route('certificates.show', $certificate->code))
+            ->assertOk()
+            ->assertSee('Solid work.')
+            ->assertDontSee('data-youtube-embed', false);
+    }
+
+    public function test_perfect_grade_gets_the_celebration_halo(): void
+    {
+        $certificate = Certificate::factory()->create();
+        PerformanceReport::factory()->for($certificate)->create(['interview_grade' => InterviewGrade::Perfect]);
+
+        $this->get(route('certificates.show', $certificate->code))
+            ->assertOk()
+            ->assertSee('Perfect')
+            ->assertSee('grade-perfect', false)
+            ->assertSee('grade-sparkle', false);
+    }
+
+    public function test_next_courses_exclude_the_certificate_course_and_unoffered_courses(): void
+    {
+        $course = Course::factory()->create(['title' => 'Current Course']);
+        Course::factory()->create(['title' => 'Offered Course']);
+        Course::factory()->notOffered()->create(['title' => 'Retired Course']);
+        $certificate = Certificate::factory()->for($course)->create();
+
+        $this->get(route('certificates.show', $certificate->code))
+            ->assertOk()
+            ->assertSee('Next courses')
+            ->assertSee('Offered Course')
+            ->assertDontSee('Retired Course');
+    }
+
+    public function test_next_course_cards_show_start_date_and_whatsapp_number(): void
+    {
+        config(['academy.whatsapp_number' => '201090873748']);
+        $certificate = Certificate::factory()->create();
+        Course::factory()->create([
+            'title' => 'Kubernetes',
+            'starts_on' => '2026-11-15',
+            'whatsapp_number' => '+20 111 222 3333',
+            'sort_order' => 1,
+        ]);
+        Course::factory()->create(['title' => 'Terraform', 'starts_on' => null, 'whatsapp_number' => null, 'sort_order' => 2]);
+
+        $this->get(route('certificates.show', $certificate->code))
+            ->assertOk()
+            ->assertSee('15 Nov 2026')
+            ->assertSee('https://wa.me/201112223333?text=', false)
+            ->assertSee('https://wa.me/201090873748?text=', false)
+            ->assertSee('Contact us on WhatsApp about Terraform', false);
+    }
+
+    public function test_unknown_certificate_returns_not_found(): void
+    {
+        $this->get(route('certificates.show', 'CERT-404'))->assertNotFound();
+    }
+
+    public function test_certificate_pdf_can_be_downloaded(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('certificates/sample.pdf', '%PDF-1.4 sample');
+        $certificate = Certificate::factory()->create([
+            'code' => 'CERT-20001',
+            'certificate_path' => 'certificates/sample.pdf',
+        ]);
+
+        $this->get(route('certificates.pdf', $certificate->code))
+            ->assertOk()
+            ->assertDownload('CERT-20001-certificate.pdf');
+    }
+
+    public function test_missing_files_return_not_found(): void
+    {
+        $certificate = Certificate::factory()->create();
+
+        $this->get(route('certificates.pdf', $certificate->code))->assertNotFound();
+        $this->get(route('certificates.cv', $certificate->code))->assertNotFound();
+    }
+
+    public function test_report_pdf_is_generated_from_the_certificate_data(): void
+    {
+        $student = Student::factory()->create(['full_name' => 'Mariam Adel Hassan']);
+        $certificate = Certificate::factory()->for($student)->create(['code' => 'CERT-50001']);
+        PerformanceReport::factory()->for($certificate)->create(['interview_grade' => InterviewGrade::Perfect]);
+
+        $response = $this->get(route('certificates.report.pdf', $certificate->code))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertDownload('CERT-50001-report.pdf');
+
+        $this->assertStringStartsWith('%PDF-', $response->getContent());
+    }
+
+    public function test_report_pdf_renders_without_a_performance_report(): void
+    {
+        $certificate = Certificate::factory()->create();
+
+        $this->get(route('certificates.report.pdf', $certificate->code))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    public function test_report_view_contains_the_student_and_scores(): void
+    {
+        $student = Student::factory()->create(['full_name' => 'Mariam Adel Hassan', 'email' => 'mariam@example.com']);
+        $certificate = Certificate::factory()->for($student)->create(['code' => 'CERT-50002']);
+        PerformanceReport::factory()->for($certificate)->create([
+            'attendance' => 96,
+            'final_exam' => 91,
+            'interview_grade' => InterviewGrade::Excellent,
+            'interview_note' => 'Clear thinker.',
+        ]);
+        $certificate->load(['student', 'course', 'report']);
+
+        $this->view('pdf.certificate-report', [
+            'certificate' => $certificate,
+            'student' => $student,
+            'report' => $certificate->report,
+            'logoPath' => public_path('assets/images/logo.png'),
+            'avatarPath' => null,
+        ])
+            ->assertSee('Mariam Adel Hassan')
+            ->assertSee('mariam@example.com')
+            ->assertSee('CERT-50002')
+            ->assertSee('96%')
+            ->assertSee('91%')
+            ->assertSee('Excellent')
+            ->assertSee('#059669', false)
+            ->assertSee('Clear thinker.')
+            ->assertSee(route('certificates.show', 'CERT-50002'));
+    }
+
+    public function test_revoked_certificates_have_no_public_report(): void
+    {
+        $certificate = Certificate::factory()->revoked()->create();
+
+        $this->get(route('certificates.report.pdf', $certificate->code))->assertNotFound();
+    }
+
+    public function test_revoked_certificates_are_flagged_and_cannot_be_downloaded(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('certificates/sample.pdf', '%PDF-1.4 sample');
+        $certificate = Certificate::factory()->revoked()->create(['certificate_path' => 'certificates/sample.pdf']);
+
+        $this->get(route('certificates.show', $certificate->code))
+            ->assertOk()
+            ->assertSee('Revoked on')
+            ->assertDontSee('Download Verified Certificate');
+
+        $this->get(route('certificates.pdf', $certificate->code))->assertNotFound();
+    }
+}
