@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\CertificateController;
+use App\Http\Controllers\CourseController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -11,6 +12,8 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/', [CertificateController::class, 'search'])->name('certificates.search');
+Route::get('courses', [CourseController::class, 'index'])->name('courses.index');
+Route::get('sitemap.xml', [CourseController::class, 'sitemap'])->name('sitemap');
 
 Route::controller(CertificateController::class)
     ->prefix('certificates/{certificate:code}')

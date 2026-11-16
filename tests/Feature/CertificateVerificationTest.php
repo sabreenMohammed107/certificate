@@ -134,6 +134,32 @@ class CertificateVerificationTest extends TestCase
             ->assertDontSee('Retired Course');
     }
 
+    public function test_the_courses_page_lists_offered_courses_and_is_linked_from_the_home_page(): void
+    {
+        Course::factory()->create(['title' => 'Offered Course']);
+        Course::factory()->notOffered()->create(['title' => 'Retired Course']);
+
+        $this->get(route('certificates.search'))->assertOk()->assertSee(route('courses.index'), false);
+
+        $this->get(route('courses.index'))
+            ->assertOk()
+            ->assertSee('Our courses')
+            ->assertSee('Offered Course')
+            ->assertDontSee('Retired Course');
+    }
+
+    public function test_the_sitemap_lists_public_pages_only(): void
+    {
+        $certificate = Certificate::factory()->create(['code' => 'CERT-55555']);
+
+        $this->get(route('sitemap'))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/xml; charset=utf-8')
+            ->assertSee('<loc>'.route('courses.index').'</loc>', false)
+            ->assertSee('<loc>'.route('certificates.search').'</loc>', false)
+            ->assertDontSee($certificate->code);
+    }
+
     public function test_next_course_cards_show_start_date_and_whatsapp_number(): void
     {
         config(['academy.whatsapp_number' => '201090873748']);
