@@ -36,12 +36,26 @@ class CertificateVerificationTest extends TestCase
 
     #[TestWith(['240 - 359 - 167'])]
     #[TestWith(["240-359-\u{00A0}167"])]
-    public function test_search_ignores_spaces_inside_the_code(string $typedCode): void
+    #[TestWith(['240 359 167'])]
+    #[TestWith(['240359167'])]
+    public function test_search_ignores_spaces_and_missing_dashes_in_the_code(string $typedCode): void
     {
         Certificate::factory()->create(['code' => '240-359-167']);
 
         $this->get(route('certificates.search', ['code' => $typedCode]))
             ->assertRedirect(route('certificates.show', '240-359-167'));
+    }
+
+    public function test_search_without_dashes_does_not_guess_between_matching_codes(): void
+    {
+        Certificate::factory()->create(['code' => '12-345']);
+        Certificate::factory()->create(['code' => '123-45']);
+
+        $this->get(route('certificates.search', ['code' => '12345']))
+            ->assertOk()
+            ->assertSee('Certificate ID not found');
+        $this->get(route('certificates.search', ['code' => '123-45']))
+            ->assertRedirect(route('certificates.show', '123-45'));
     }
 
     public function test_search_reports_unknown_codes(): void

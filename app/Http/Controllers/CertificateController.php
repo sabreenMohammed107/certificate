@@ -29,7 +29,7 @@ class CertificateController extends Controller
         }
 
         $certificate = Str::length($code) <= 32
-            ? Certificate::query()->where('code', $code)->first()
+            ? $this->findByCode($code)
             : null;
 
         if ($certificate) {
@@ -40,6 +40,26 @@ class CertificateController extends Controller
             'code' => $code,
             'status' => 'notfound',
         ]);
+    }
+
+    /**
+     * Find a certificate by its exact code, or by the same code typed without its dashes.
+     */
+    private function findByCode(string $code): ?Certificate
+    {
+        $certificate = Certificate::query()->where('code', $code)->first();
+        $codeWithoutDashes = str_replace('-', '', $code);
+
+        if ($certificate || $codeWithoutDashes === '') {
+            return $certificate;
+        }
+
+        $matches = Certificate::query()
+            ->whereRaw("REPLACE(code, '-', '') = ?", [$codeWithoutDashes])
+            ->limit(2)
+            ->get();
+
+        return $matches->count() === 1 ? $matches->first() : null;
     }
 
     /**
