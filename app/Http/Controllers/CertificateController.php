@@ -22,7 +22,7 @@ class CertificateController extends Controller
      */
     public function search(Request $request): View|RedirectResponse
     {
-        $code = Str::upper(trim($request->string('code')->toString()));
+        $code = Str::upper(preg_replace('/\s+/u', '', mb_scrub($request->string('code')->toString())));
 
         if ($code === '') {
             return view('frontend.certificates.search');

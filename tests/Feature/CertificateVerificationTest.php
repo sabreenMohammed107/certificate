@@ -10,6 +10,7 @@ use App\Models\PerformanceReport;
 use App\Models\Student;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class CertificateVerificationTest extends TestCase
@@ -31,6 +32,16 @@ class CertificateVerificationTest extends TestCase
 
         $this->get(route('certificates.search', ['code' => '  cert-10224 ']))
             ->assertRedirect(route('certificates.show', $certificate->code));
+    }
+
+    #[TestWith(['240 - 359 - 167'])]
+    #[TestWith(["240-359-\u{00A0}167"])]
+    public function test_search_ignores_spaces_inside_the_code(string $typedCode): void
+    {
+        Certificate::factory()->create(['code' => '240-359-167']);
+
+        $this->get(route('certificates.search', ['code' => $typedCode]))
+            ->assertRedirect(route('certificates.show', '240-359-167'));
     }
 
     public function test_search_reports_unknown_codes(): void
