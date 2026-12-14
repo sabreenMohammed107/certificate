@@ -48,7 +48,7 @@
             <span class="grade-sparkle" style="bottom: 10%; left: 22%; animation-delay: 1.2s" aria-hidden="true">✦</span>
             <span class="grade-sparkle" style="bottom: 16%; right: 18%; animation-delay: .9s" aria-hidden="true">✦</span>
           @endif
-          <p class="relative text-xs text-white/80">Interview</p>
+          <p class="relative text-xs text-white/80">Interview Report</p>
           <p class="relative mt-1 text-xl font-semibold leading-tight sm:text-2xl">
             {{ $grade?->label() }}
             @if ($score !== null)
