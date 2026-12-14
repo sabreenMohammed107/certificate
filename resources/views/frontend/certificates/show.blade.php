@@ -6,7 +6,7 @@
 @section('header-actions')
   @unless ($certificate->isRevoked())
     <a href="{{ route('certificates.report.pdf', $certificate->code) }}" class="rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium transition duration-300 hover:bg-gray-50">
-      <span class="hidden sm:inline">Download </span>Report
+      Performance Report
     </a>
     @if ($certificate->certificate_path)
       <a href="{{ route('certificates.pdf', $certificate->code) }}" class="rounded-lg bg-crimson px-3 py-2 text-sm font-semibold text-white transition duration-300 hover:bg-crimson-deep">
