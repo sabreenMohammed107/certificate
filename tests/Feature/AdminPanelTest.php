@@ -117,6 +117,56 @@ class AdminPanelTest extends TestCase
         Storage::disk('public')->assertExists($certificate->report->interview_poster_path);
     }
 
+    public function test_uploaded_text_exam_reports_are_converted_to_pdf_and_pdfs_are_kept(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('reports/old.pdf', '%PDF-1.4 old');
+        $certificate = Certificate::factory()->create();
+        PerformanceReport::factory()->for($certificate)->create(['mid_exam_report_path' => 'reports/old.pdf']);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->put(route('admin.certificates.update', $certificate), [
+                ...$certificate->only(['code', 'student_id', 'course_id', 'cycle_number']),
+                'issued_on' => '2026-05-01',
+                'mid_exam_report_file' => UploadedFile::fake()->createWithContent('mid.txt', "PERCENTAGE : 89.6%\n"),
+                'final_exam_report_file' => UploadedFile::fake()->createWithContent('final.pdf', '%PDF-1.4 final'),
+                'report' => ['interview_score' => 88],
+            ])
+            ->assertSessionHasNoErrors();
+
+        $report = $certificate->report()->firstOrFail();
+        $this->assertSame(88, $report->interview_score);
+        $this->assertStringStartsWith('%PDF-', Storage::disk('local')->get($report->mid_exam_report_path));
+        $this->assertSame('%PDF-1.4 final', Storage::disk('local')->get($report->final_exam_report_path));
+        $this->assertNull($report->interview_report_path);
+        Storage::disk('local')->assertMissing('reports/old.pdf');
+    }
+
+    public function test_report_uploads_and_interview_score_are_validated(): void
+    {
+        $certificate = Certificate::factory()->create();
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->put(route('admin.certificates.update', $certificate), [
+                'mid_exam_report_file' => UploadedFile::fake()->image('mid.png'),
+                'interview_report_file' => UploadedFile::fake()->createWithContent('interview.txt', 'notes'),
+                'report' => ['interview_score' => 101],
+            ])
+            ->assertSessionHasErrors(['mid_exam_report_file', 'interview_report_file', 'report.interview_score']);
+    }
+
+    public function test_report_files_open_for_admins_only_even_when_revoked(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('reports/mid.pdf', '%PDF-1.4 mid');
+        $certificate = Certificate::factory()->revoked()->create();
+        PerformanceReport::factory()->for($certificate)->create(['mid_exam_report_path' => 'reports/mid.pdf']);
+        $url = route('admin.certificates.reports.show', [$certificate, 'mid-exam']);
+
+        $this->actingAs(User::factory()->create())->get($url)->assertForbidden();
+        $this->actingAs(User::factory()->admin()->create())->get($url)->assertOk();
+    }
+
     public function test_interview_grade_must_be_one_of_the_allowed_words(): void
     {
         $this->actingAs(User::factory()->admin()->create())
@@ -316,9 +366,10 @@ class AdminPanelTest extends TestCase
         Storage::fake('local');
         Storage::disk('local')->put('certificates/a.pdf', 'pdf');
         Storage::disk('local')->put('cvs/a.pdf', 'pdf');
+        Storage::disk('local')->put('reports/a.pdf', 'pdf');
         $student = Student::factory()->create(['cv_path' => 'cvs/a.pdf']);
         $certificate = Certificate::factory()->for($student)->create(['certificate_path' => 'certificates/a.pdf']);
-        PerformanceReport::factory()->for($certificate)->create();
+        PerformanceReport::factory()->for($certificate)->create(['final_exam_report_path' => 'reports/a.pdf']);
 
         $this->actingAs(User::factory()->admin()->create())
             ->delete(route('admin.students.destroy', $student))
@@ -327,6 +378,6 @@ class AdminPanelTest extends TestCase
         $this->assertModelMissing($student);
         $this->assertModelMissing($certificate);
         $this->assertDatabaseCount('performance_reports', 0);
-        Storage::disk('local')->assertMissing(['certificates/a.pdf', 'cvs/a.pdf']);
+        Storage::disk('local')->assertMissing(['certificates/a.pdf', 'cvs/a.pdf', 'reports/a.pdf']);
     }
 }

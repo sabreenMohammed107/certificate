@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\InterviewGrade;
+use App\Http\Controllers\Concerns\RendersReportPdf;
 use App\Models\Certificate;
 use App\Models\Course;
 use App\Models\PerformanceReport;
@@ -260,11 +261,102 @@ class CertificateVerificationTest extends TestCase
             ->assertSee(route('certificates.show', 'CERT-50002'));
     }
 
+    public function test_scores_link_to_their_reports_and_the_interview_shows_its_percentage(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('reports/mid.pdf', '%PDF-1.4 mid');
+        $certificate = Certificate::factory()->create(['code' => 'CERT-60001']);
+        PerformanceReport::factory()->for($certificate)->create([
+            'mid_exam_report_path' => 'reports/mid.pdf',
+            'interview_grade' => InterviewGrade::Excellent,
+            'interview_score' => 88,
+            'interview_note' => null,
+            'interviewer_name' => 'Omar Fathy',
+        ]);
+        $midUrl = route('certificates.reports.show', ['CERT-60001', 'mid-exam']);
+        $finalUrl = route('certificates.reports.show', ['CERT-60001', 'final-exam']);
+        $interviewUrl = route('certificates.reports.show', ['CERT-60001', 'interview']);
+
+        $this->get(route('certificates.show', 'CERT-60001'))
+            ->assertOk()
+            ->assertSee($midUrl, false)
+            ->assertDontSee($finalUrl, false)
+            ->assertSee($interviewUrl, false)
+            ->assertSee('(88%)')
+            ->assertSee('Omar Fathy');
+
+        $response = $this->get($midUrl)->assertOk();
+        $this->assertStringStartsWith('inline', $response->headers->get('Content-Disposition'));
+        $this->get($finalUrl)->assertNotFound();
+        $this->assertStringStartsWith('%PDF-', $this->get($interviewUrl)->assertOk()->getContent());
+    }
+
+    public function test_an_uploaded_interview_report_replaces_the_generated_one(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('reports/interview.pdf', '%PDF-1.4 uploaded');
+        $certificate = Certificate::factory()->create();
+        PerformanceReport::factory()->for($certificate)->create(['interview_report_path' => 'reports/interview.pdf']);
+
+        $response = $this->get(route('certificates.reports.show', [$certificate->code, 'interview']))->assertOk();
+
+        $this->assertSame('%PDF-1.4 uploaded', $response->streamedContent());
+    }
+
+    public function test_exam_report_view_uses_the_certificate_data_and_escapes_the_exam_text(): void
+    {
+        $certificate = Certificate::factory()
+            ->for(Student::factory()->create(['full_name' => 'Mariam Adel Hassan']))
+            ->create();
+        $renderer = new class
+        {
+            use RendersReportPdf;
+
+            public function html(Certificate $certificate, string $text): string
+            {
+                return $this->examReportPdf($certificate, 'Mid Exam Report', $text)->getDomPDF()->outputHtml();
+            }
+        };
+
+        $html = $renderer->html($certificate, <<<'TXT'
+        ========================================================================
+          DevOps Mid-Course Exam - Student Report
+        ========================================================================
+        Student name : Someone Else
+        Mobile       : 01000000000
+        Exam date    : 2026-04-25
+
+        ------------------------------------------------------------------------
+          RESULT SUMMARY
+        ------------------------------------------------------------------------
+        TOTAL               : 86/96
+        PERCENTAGE          : 89.6%
+
+        ------------------------------------------------------------------------
+          WRONG MCQ ANSWERS AND CORRECTIONS (1)
+        ------------------------------------------------------------------------
+        Q2. Which is true about <containers>?
+           Your answer   : B) Own kernel
+           Correct answer: A) Shared kernel
+        ========================================================================
+        TXT);
+
+        $this->assertStringContainsString('Mariam Adel Hassan', $html);
+        $this->assertStringContainsString('PERCENTAGE : 89.6%', $html);
+        $this->assertStringContainsString('Wrong MCQ answers and corrections (1)', $html);
+        $this->assertStringContainsString('&lt;containers&gt;', $html);
+        $this->assertStringNotContainsString('Someone Else', $html);
+        $this->assertStringNotContainsString('01000000000', $html);
+        $this->assertStringNotContainsString('=====', $html);
+    }
+
     public function test_revoked_certificates_have_no_public_report(): void
     {
         $certificate = Certificate::factory()->revoked()->create();
+        PerformanceReport::factory()->for($certificate)->create();
 
         $this->get(route('certificates.report.pdf', $certificate->code))->assertNotFound();
+        $this->get(route('certificates.reports.show', [$certificate->code, 'interview']))->assertNotFound();
     }
 
     public function test_revoked_certificates_are_flagged_and_cannot_be_downloaded(): void

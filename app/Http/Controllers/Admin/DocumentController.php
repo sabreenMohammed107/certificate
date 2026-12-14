@@ -33,6 +33,14 @@ class DocumentController extends Controller
     }
 
     /**
+     * Open the mid exam, final exam or interview report in the browser (also for revoked certificates).
+     */
+    public function reportFile(Certificate $certificate, string $document): Response|StreamedResponse
+    {
+        return $this->reportDocument($certificate, $document);
+    }
+
+    /**
      * Open a student's private CV in the browser.
      */
     public function cv(Student $student): StreamedResponse

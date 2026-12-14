@@ -14,8 +14,9 @@ use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
     'attendance', 'lab_assignments', 'case_study_assignments', 'mid_exam', 'final_exam',
-    'interview_grade', 'interview_note', 'interviewer_name', 'interviewer_title',
-    'interview_video_url', 'interview_poster_path',
+    'mid_exam_report_path', 'final_exam_report_path',
+    'interview_grade', 'interview_score', 'interview_note', 'interviewer_name', 'interviewer_title',
+    'interview_video_url', 'interview_poster_path', 'interview_report_path',
 ])]
 class PerformanceReport extends Model
 {
@@ -43,12 +44,25 @@ class PerformanceReport extends Model
         'final_exam' => 'Final Exam',
     ];
 
+    /**
+     * Columns holding the private report PDFs, keyed by the document name used in URLs.
+     *
+     * @var array<string, string>
+     */
+    public const REPORT_FILES = [
+        'mid-exam' => 'mid_exam_report_path',
+        'final-exam' => 'final_exam_report_path',
+        'interview' => 'interview_report_path',
+    ];
+
     protected static function booted(): void
     {
         static::deleted(function (PerformanceReport $report): void {
             if ($report->interview_poster_path) {
                 Storage::disk('public')->delete($report->interview_poster_path);
             }
+
+            Storage::disk('local')->delete(array_filter($report->only(array_values(self::REPORT_FILES))));
         });
     }
 
@@ -64,6 +78,7 @@ class PerformanceReport extends Model
             'mid_exam' => 'integer',
             'final_exam' => 'integer',
             'interview_grade' => InterviewGrade::class,
+            'interview_score' => 'integer',
         ];
     }
 
@@ -81,13 +96,30 @@ class PerformanceReport extends Model
     public function hasScores(): bool
     {
         return collect(array_keys(self::PROGRESS_METRICS + self::EXAM_METRICS))
-            ->push('interview_grade')
+            ->push('interview_grade', 'interview_score')
             ->contains(fn (string $field): bool => filled($this->{$field}));
     }
 
     public function hasInterview(): bool
     {
-        return filled($this->interview_note) || $this->youtube_id !== null;
+        return $this->hasInterviewResult() || $this->youtube_id !== null;
+    }
+
+    /**
+     * Whether the interviewer left a grade, a score or a note.
+     */
+    public function hasInterviewResult(): bool
+    {
+        return $this->interview_grade !== null || $this->interview_score !== null || filled($this->interview_note);
+    }
+
+    /**
+     * Whether a report can be opened: an uploaded PDF, or an interview result to generate one from.
+     */
+    public function hasReportFor(string $document): bool
+    {
+        return filled($this->{self::REPORT_FILES[$document]})
+            || ($document === 'interview' && $this->hasInterviewResult());
     }
 
     /**

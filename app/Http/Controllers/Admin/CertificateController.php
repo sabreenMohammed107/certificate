@@ -3,19 +3,24 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Admin\Concerns\ReplacesUploads;
+use App\Http\Controllers\Concerns\RendersReportPdf;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CertificateRequest;
 use App\Models\Certificate;
 use App\Models\Course;
+use App\Models\PerformanceReport;
 use App\Models\Student;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class CertificateController extends Controller
 {
+    use RendersReportPdf;
     use ReplacesUploads;
 
     /**
@@ -120,9 +125,38 @@ class CertificateController extends Controller
         $report = $certificate->report()->firstOrNew();
         $report->fill($request->validated('report', []));
         $report->interview_poster_path = $this->replaceUpload($request, 'interview_poster', $report->interview_poster_path, 'interview-posters', 'public');
+
+        foreach (PerformanceReport::REPORT_FILES as $document => $column) {
+            $report->{$column} = $this->replaceReportFile($request, $certificate, $document, $report->{$column});
+        }
+
         $report->save();
 
         return $certificate;
+    }
+
+    /**
+     * Store an uploaded report PDF; plain-text exam reports are converted to a branded PDF first.
+     */
+    private function replaceReportFile(CertificateRequest $request, Certificate $certificate, string $document, ?string $currentPath): ?string
+    {
+        $field = Str::snake(Str::camel($document)).'_report_file';
+        $file = $request->file($field);
+
+        if ($file?->getMimeType() !== 'text/plain') {
+            return $this->replaceUpload($request, $field, $currentPath, 'reports', 'local');
+        }
+
+        $pdf = $this->examReportPdf($certificate, Str::headline($document).' Report', $file->getContent())->output();
+        $path = 'reports/'.Str::random(40).'.pdf';
+
+        Storage::disk('local')->put($path, $pdf);
+
+        if ($currentPath) {
+            Storage::disk('local')->delete($currentPath);
+        }
+
+        return $path;
     }
 
     /**

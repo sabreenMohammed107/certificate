@@ -47,6 +47,9 @@ class CertificateRequest extends FormRequest
             'issued_on' => ['required', 'date'],
             'is_revoked' => ['boolean'],
             'certificate_file' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
+            'mid_exam_report_file' => ['nullable', 'file', 'mimes:pdf,txt', 'max:20480'],
+            'final_exam_report_file' => ['nullable', 'file', 'mimes:pdf,txt', 'max:20480'],
+            'interview_report_file' => ['nullable', 'file', 'mimes:pdf', 'max:20480'],
 
             'report.attendance' => $percentage,
             'report.lab_assignments' => $percentage,
@@ -54,6 +57,7 @@ class CertificateRequest extends FormRequest
             'report.mid_exam' => $percentage,
             'report.final_exam' => $percentage,
             'report.interview_grade' => ['nullable', Rule::enum(InterviewGrade::class)],
+            'report.interview_score' => $percentage,
             'report.interview_note' => ['nullable', 'string', 'max:2000'],
             'report.interviewer_name' => ['nullable', 'string', 'max:255'],
             'report.interviewer_title' => ['nullable', 'string', 'max:255'],

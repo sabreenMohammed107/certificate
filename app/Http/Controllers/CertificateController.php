@@ -81,6 +81,16 @@ class CertificateController extends Controller
     }
 
     /**
+     * Open the mid exam, final exam or interview report in the browser.
+     */
+    public function showReportDocument(Certificate $certificate, string $document): Response|StreamedResponse
+    {
+        abort_if($certificate->isRevoked(), 404);
+
+        return $this->reportDocument($certificate, $document);
+    }
+
+    /**
      * Download the certificate holder's CV.
      */
     public function downloadCv(Certificate $certificate): StreamedResponse

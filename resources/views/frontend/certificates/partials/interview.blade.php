@@ -2,10 +2,16 @@
 <section class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm sm:p-8">
   <h2 class="font-serif text-2xl font-semibold">Interview</h2>
 
-  <div @class(['mt-6 grid gap-6', 'md:grid-cols-2' => filled($report->interview_note) && $report->youtube_id])>
-    @if (filled($report->interview_note))
+  <div @class(['mt-6 grid gap-6', 'md:grid-cols-2' => $report->hasInterviewResult() && $report->youtube_id])>
+    @if ($report->hasInterviewResult())
       <figure class="border-l-4 border-crimson pl-5">
-        <blockquote class="leading-relaxed text-gray-700">“{{ $report->interview_note }}”</blockquote>
+        @if ($report->interview_grade || $report->interview_score !== null)
+          <p class="text-xs text-gray-500">Interviewer evaluation</p>
+          <p class="mt-1 text-xl font-semibold">{{ collect([$report->interview_grade?->label(), $report->interview_score !== null ? $report->interview_score.'%' : null])->filter()->join(' · ') }}</p>
+        @endif
+        @if (filled($report->interview_note))
+          <blockquote class="mt-4 whitespace-pre-line leading-relaxed text-gray-700" dir="auto">“{{ $report->interview_note }}”</blockquote>
+        @endif
         @if ($report->interviewer_name)
           <figcaption class="mt-4 text-sm">
             <span class="font-semibold">{{ $report->interviewer_name }}</span>
@@ -14,6 +20,10 @@
             @endif
           </figcaption>
         @endif
+        @unless ($certificate->isRevoked())
+          <a href="{{ route('certificates.reports.show', [$certificate->code, 'interview']) }}" target="_blank" rel="noopener"
+             class="mt-4 inline-block rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium transition duration-300 hover:bg-gray-50">View interview report</a>
+        @endunless
       </figure>
     @endif
 

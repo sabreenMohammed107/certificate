@@ -22,13 +22,15 @@
           <x-admin.input :name="'report.'.$field" :label="$label.' (%)'" type="number" min="0" max="100" :value="$report?->{$field}" />
         @endforeach
         <x-admin.select name="report.interview_grade" label="Interview grade" :options="\App\Enums\InterviewGrade::options()" :value="$report?->interview_grade?->value" placeholder="— No grade —" />
+        <x-admin.input name="report.interview_score" label="Interview score (%)" type="number" min="0" max="100" :value="$report?->interview_score" />
       </div>
     </x-admin.card>
 
     <x-admin.card title="Interview">
       <div class="grid gap-4 sm:grid-cols-2">
         <div class="sm:col-span-2">
-          <x-admin.input name="report.interview_note" label="Interviewer note" type="textarea" :value="$report?->interview_note" />
+          <x-admin.input name="report.interview_note" label="Interviewer evaluation / notes" type="textarea" :value="$report?->interview_note"
+                         hint="Shown on the certificate page and in the interview report. Write it in English: PDFs cannot render Arabic text correctly." />
         </div>
         <x-admin.input name="report.interviewer_name" label="Interviewer name" :value="$report?->interviewer_name" />
         <x-admin.input name="report.interviewer_title" label="Interviewer title" :value="$report?->interviewer_title" />
@@ -57,6 +59,13 @@
         <x-admin.input name="certificate_file" label="Certificate PDF" type="file" accept="application/pdf"
                        :current="$certificate->certificate_path ? route('admin.certificates.pdf', $certificate) : null"
                        :hint="$certificate->certificate_path ? 'Choose a file to replace it (PDF, max 20 MB).' : 'PDF, max 20 MB.'" />
+
+        @foreach (['mid-exam' => 'Mid exam report', 'final-exam' => 'Final exam report', 'interview' => 'Interview report'] as $document => $label)
+          <x-admin.input :name="str_replace('-', '_', $document).'_report_file'" :label="$label" type="file"
+                         :accept="$document === 'interview' ? 'application/pdf' : 'application/pdf,text/plain'"
+                         :current="$certificate->exists && $report?->hasReportFor($document) ? route('admin.certificates.reports.show', [$certificate, $document]) : null"
+                         :hint="$document === 'interview' ? 'PDF, max 20 MB. Generated from the interview data when no file is uploaded.' : 'PDF, or the exam\'s .txt report (converted to PDF automatically). Max 20 MB.'" />
+        @endforeach
 
         <div>
           <p class="mb-1.5 text-sm font-medium text-gray-700">Performance report</p>

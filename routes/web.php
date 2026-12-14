@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\CourseController;
+use App\Models\PerformanceReport;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -22,6 +23,9 @@ Route::controller(CertificateController::class)
         Route::get('/', 'show')->name('show');
         Route::get('certificate.pdf', 'downloadCertificate')->name('pdf');
         Route::get('report.pdf', 'downloadReport')->name('report.pdf');
+        Route::get('reports/{document}.pdf', 'showReportDocument')
+            ->whereIn('document', array_keys(PerformanceReport::REPORT_FILES))
+            ->name('reports.show');
         Route::get('cv', 'downloadCv')->name('cv');
     });
 
@@ -43,6 +47,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('certificates/{certificate}/certificate.pdf', [Admin\DocumentController::class, 'certificate'])->name('certificates.pdf');
         Route::get('certificates/{certificate}/report.pdf', [Admin\DocumentController::class, 'report'])->name('certificates.report');
+        Route::get('certificates/{certificate}/reports/{document}.pdf', [Admin\DocumentController::class, 'reportFile'])
+            ->whereIn('document', array_keys(PerformanceReport::REPORT_FILES))
+            ->name('certificates.reports.show');
         Route::get('students/{student}/cv', [Admin\DocumentController::class, 'cv'])->name('students.cv');
 
         Route::resource('certificates', Admin\CertificateController::class)->except('show');

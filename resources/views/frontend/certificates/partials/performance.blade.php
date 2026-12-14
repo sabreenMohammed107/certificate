@@ -2,7 +2,12 @@
 @php
   $examScores = collect($report::EXAM_METRICS)->filter(fn (string $label, string $field): bool => $report->{$field} !== null);
   $grade = $report->interview_grade;
-  $cardCount = $examScores->count() + ($grade ? 1 : 0);
+  $score = $report->interview_score;
+  $hasInterviewCard = $grade || $score !== null;
+  $cardCount = $examScores->count() + ($hasInterviewCard ? 1 : 0);
+  $reportUrl = fn (string $document): ?string => ! $certificate->isRevoked() && $report->hasReportFor($document)
+      ? route('certificates.reports.show', [$certificate->code, $document])
+      : null;
 @endphp
 
 <section class="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm lg:col-span-2">
@@ -22,14 +27,21 @@
   @if ($cardCount > 0)
     <div class="mt-8 grid gap-3" style="grid-template-columns: repeat({{ $cardCount }}, minmax(0, 1fr))">
       @foreach ($examScores as $field => $label)
-        <div class="rounded-xl bg-gray-50 p-4 text-center">
+        @php($url = $reportUrl(str_replace('_', '-', $field)))
+        <{{ $url ? 'a' : 'div' }} @if ($url) href="{{ $url }}" target="_blank" rel="noopener" @endif
+          @class(['block rounded-xl bg-gray-50 p-4 text-center', 'transition duration-300 hover:bg-red-50 hover:text-crimson' => $url])>
           <p class="text-xs text-gray-500">{{ $label }}</p>
           <p class="mt-1 text-2xl font-semibold">{{ $report->{$field} }}%</p>
-        </div>
+          @if ($url)
+            <p class="mt-1 text-xs font-medium text-crimson underline underline-offset-2">View report</p>
+          @endif
+        </{{ $url ? 'a' : 'div' }}>
       @endforeach
 
-      @if ($grade)
-        <div class="relative rounded-xl p-4 text-center {{ $grade->cardClasses() }}">
+      @if ($hasInterviewCard)
+        @php($url = $reportUrl('interview'))
+        <{{ $url ? 'a' : 'div' }} @if ($url) href="{{ $url }}" target="_blank" rel="noopener" @endif
+          class="relative block rounded-xl p-4 text-center {{ $grade?->cardClasses() ?? 'bg-slate-500 text-white' }}">
           @if ($grade === \App\Enums\InterviewGrade::Perfect)
             <span class="grade-sparkle" style="top: 8%; left: 10%" aria-hidden="true">✦</span>
             <span class="grade-sparkle" style="top: 14%; right: 12%; animation-delay: .6s" aria-hidden="true">✦</span>
@@ -37,8 +49,16 @@
             <span class="grade-sparkle" style="bottom: 16%; right: 18%; animation-delay: .9s" aria-hidden="true">✦</span>
           @endif
           <p class="relative text-xs text-white/80">Interview</p>
-          <p class="relative mt-1 text-xl font-semibold leading-tight sm:text-2xl">{{ $grade->label() }}</p>
-        </div>
+          <p class="relative mt-1 text-xl font-semibold leading-tight sm:text-2xl">
+            {{ $grade?->label() }}
+            @if ($score !== null)
+              <span class="whitespace-nowrap">{{ $grade ? "({$score}%)" : "{$score}%" }}</span>
+            @endif
+          </p>
+          @if ($url)
+            <p class="relative mt-1 text-xs font-medium underline underline-offset-2">View report</p>
+          @endif
+        </{{ $url ? 'a' : 'div' }}>
       @endif
     </div>
   @endif
