@@ -109,16 +109,23 @@ class PerformanceReport extends Model
     }
 
     /**
-     * Labels and percentages of the progress bars that have a value, overall progress first.
+     * Progress bars that have a value, overall progress (with its grade) first.
      *
-     * @return array<string, int>
+     * @return list<array{label: string, percentage: int, grade: ?string}>
      */
     public function progressBars(): array
     {
+        $overall = $this->overall_progress;
+
         return collect(self::PROGRESS_METRICS)
-            ->mapWithKeys(fn (string $label, string $field): array => [$label => $this->{$field}])
-            ->prepend($this->overall_progress, 'Overall Progress')
-            ->whereNotNull()
+            ->map(fn (string $label, string $field): array => ['label' => $label, 'percentage' => $this->{$field}, 'grade' => null])
+            ->prepend([
+                'label' => 'Overall Progress',
+                'percentage' => $overall,
+                'grade' => $overall === null ? null : InterviewGrade::fromPercentage($overall)->label(),
+            ])
+            ->whereNotNull('percentage')
+            ->values()
             ->all();
     }
 

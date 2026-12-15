@@ -14,9 +14,9 @@
   <h2 class="font-serif text-2xl font-semibold">Performance</h2>
 
   <div class="mt-6 space-y-5">
-    @foreach ($report->progressBars() as $label => $percentage)
+    @foreach ($report->progressBars() as ['label' => $label, 'percentage' => $percentage, 'grade' => $barGrade])
       <div>
-        <div class="flex justify-between text-sm"><span>{{ $label }}</span><span class="font-semibold">{{ $percentage }}%</span></div>
+        <div class="flex justify-between text-sm"><span>{{ $label }}</span><span class="font-semibold">{{ $barGrade ? "{$barGrade} ({$percentage}%)" : "{$percentage}%" }}</span></div>
         <div class="mt-2 h-2 rounded-full bg-gray-100"><div class="h-2 rounded-full bg-crimson" style="width: {{ $percentage }}%"></div></div>
       </div>
     @endforeach
@@ -39,7 +39,7 @@
       @if ($hasInterviewCard)
         @php($url = $reportUrl('interview'))
         <{{ $url ? 'a' : 'div' }} @if ($url) href="{{ $url }}" target="_blank" rel="noopener" @endif
-          class="relative block rounded-xl p-4 text-center {{ $grade?->cardClasses() ?? 'bg-slate-500 text-white' }}">
+          class="relative block rounded-xl px-2 py-4 text-center sm:px-4 {{ $grade?->cardClasses() ?? 'bg-slate-500 text-white' }}">
           @if ($grade === \App\Enums\InterviewGrade::Perfect)
             <span class="grade-sparkle" style="top: 8%; left: 10%" aria-hidden="true">✦</span>
             <span class="grade-sparkle" style="top: 14%; right: 12%; animation-delay: .6s" aria-hidden="true">✦</span>
@@ -47,7 +47,7 @@
             <span class="grade-sparkle" style="bottom: 16%; right: 18%; animation-delay: .9s" aria-hidden="true">✦</span>
           @endif
           <p class="relative text-xs text-white/80">Interview Report</p>
-          <p class="relative mt-1 text-xl font-semibold leading-tight sm:text-2xl">
+          <p class="relative mt-1 text-sm font-semibold leading-tight sm:text-2xl">
             {{ $grade?->label() }}
             @if ($score !== null)
               <span class="whitespace-nowrap">{{ $grade ? "({$score}%)" : "{$score}%" }}</span>

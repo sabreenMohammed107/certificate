@@ -11,6 +11,20 @@ enum InterviewGrade: string
     case Pass = 'pass';
     case Failed = 'failed';
 
+    /**
+     * Grade for an averaged percentage; "Perfect" is only ever awarded by an interviewer.
+     */
+    public static function fromPercentage(int $percentage): self
+    {
+        return match (true) {
+            $percentage >= 85 => self::Excellent,
+            $percentage >= 75 => self::VeryGood,
+            $percentage >= 65 => self::Good,
+            $percentage >= 50 => self::Pass,
+            default => self::Failed,
+        };
+    }
+
     public function label(): string
     {
         return match ($this) {

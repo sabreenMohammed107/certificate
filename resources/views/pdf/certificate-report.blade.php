@@ -69,13 +69,13 @@
       <h2>Performance</h2>
 
       <table>
-        @foreach ($report->progressBars() as $label => $percentage)
+        @foreach ($report->progressBars() as ['label' => $label, 'percentage' => $percentage, 'grade' => $barGrade])
           <tr class="bar-row">
             <td class="bar-label">{{ $label }}</td>
             <td>
               <div class="bar-track"><div class="bar-fill" style="width: {{ $percentage }}%"></div></div>
             </td>
-            <td class="bar-value">{{ $percentage }}%</td>
+            <td class="bar-value">{{ $barGrade ? "{$barGrade} ({$percentage}%)" : "{$percentage}%" }}</td>
           </tr>
         @endforeach
       </table>

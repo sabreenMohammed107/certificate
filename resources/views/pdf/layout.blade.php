@@ -36,7 +36,7 @@
 
     .bar-row td { padding: 5px 0; vertical-align: middle; }
     .bar-label { width: 150px; }
-    .bar-value { width: 42px; text-align: right; font-weight: bold; }
+    .bar-value { width: 115px; white-space: nowrap; text-align: right; font-weight: bold; }
     .bar-track { height: 7px; background: #f3f4f6; border-radius: 4px; }
     .bar-fill { height: 7px; background: #b91c1c; border-radius: 4px; }
 

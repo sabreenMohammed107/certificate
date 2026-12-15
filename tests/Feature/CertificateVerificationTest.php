@@ -107,22 +107,28 @@ class CertificateVerificationTest extends TestCase
     }
 
     /**
-     * @return array<string, array{?int, ?int, ?int, ?int}>
+     * @return array<string, array{?int, ?int, ?int, ?int, ?string}>
      */
     public static function overallProgressScores(): array
     {
         return [
-            'all three' => [75, 94, 75, 81],
-            'half rounds up' => [93, 92, null, 93],
-            'no mid exam' => [null, 82, 75, 79],
-            'single score' => [63, null, null, 63],
-            'zero still counts' => [0, 80, null, 40],
-            'no scores' => [null, null, null, null],
+            'all three' => [75, 94, 75, 81, 'Very Good'],
+            'half rounds up' => [93, 92, null, 93, 'Excellent'],
+            'no mid exam' => [null, 82, 75, 79, 'Very Good'],
+            'single score' => [63, null, null, 63, 'Pass'],
+            'zero still counts' => [0, 80, null, 40, 'Failed'],
+            'no scores' => [null, null, null, null, null],
+            'excellent starts at 85' => [85, null, null, 85, 'Excellent'],
+            'below excellent' => [84, null, null, 84, 'Very Good'],
+            'very good starts at 75' => [75, null, null, 75, 'Very Good'],
+            'below very good' => [74, null, null, 74, 'Good'],
+            'good starts at 65' => [65, null, null, 65, 'Good'],
+            'pass starts at 50' => [50, null, null, 50, 'Pass'],
         ];
     }
 
     #[DataProvider('overallProgressScores')]
-    public function test_overall_progress_averages_only_the_available_scores(?int $midExam, ?int $finalExam, ?int $interview, ?int $expected): void
+    public function test_overall_progress_averages_only_the_available_scores(?int $midExam, ?int $finalExam, ?int $interview, ?int $expected, ?string $grade): void
     {
         $certificate = Certificate::factory()->create();
         $report = PerformanceReport::factory()->for($certificate)->create([
@@ -141,7 +147,7 @@ class CertificateVerificationTest extends TestCase
 
         $expected === null
             ? $response->assertDontSee('Overall Progress')
-            : $response->assertSeeInOrder(['Overall Progress', "{$expected}%", "width: {$expected}%"], false);
+            : $response->assertSeeInOrder(['Overall Progress', "{$grade} ({$expected}%)", "width: {$expected}%"], false);
     }
 
     public function test_students_without_a_photo_get_the_default_avatar_for_their_gender(): void
