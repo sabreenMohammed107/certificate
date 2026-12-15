@@ -73,9 +73,9 @@
           <tr class="bar-row">
             <td class="bar-label">{{ $label }}</td>
             <td>
-              <div class="bar-track"><div class="bar-fill" style="width: {{ $percentage }}%"></div></div>
+              <div class="bar-track"><div class="bar-fill" style="width: {{ $percentage }}%{{ $barGrade ? "; background: {$barGrade->hexColor()}" : '' }}"></div></div>
             </td>
-            <td class="bar-value">{{ $barGrade ? "{$barGrade} ({$percentage}%)" : "{$percentage}%" }}</td>
+            <td class="bar-value">{{ $barGrade ? "{$barGrade->label()} ({$percentage}%)" : "{$percentage}%" }}</td>
           </tr>
         @endforeach
       </table>

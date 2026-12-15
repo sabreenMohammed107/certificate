@@ -111,7 +111,7 @@ class PerformanceReport extends Model
     /**
      * Progress bars that have a value, overall progress (with its grade) first.
      *
-     * @return list<array{label: string, percentage: int, grade: ?string}>
+     * @return list<array{label: string, percentage: int, grade: ?InterviewGrade}>
      */
     public function progressBars(): array
     {
@@ -122,7 +122,7 @@ class PerformanceReport extends Model
             ->prepend([
                 'label' => 'Overall Progress',
                 'percentage' => $overall,
-                'grade' => $overall === null ? null : InterviewGrade::fromPercentage($overall)->label(),
+                'grade' => $overall === null ? null : InterviewGrade::fromPercentage($overall),
             ])
             ->whereNotNull('percentage')
             ->values()

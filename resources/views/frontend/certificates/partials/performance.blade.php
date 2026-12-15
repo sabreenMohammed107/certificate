@@ -16,8 +16,8 @@
   <div class="mt-6 space-y-5">
     @foreach ($report->progressBars() as ['label' => $label, 'percentage' => $percentage, 'grade' => $barGrade])
       <div>
-        <div class="flex justify-between text-sm"><span>{{ $label }}</span><span class="font-semibold">{{ $barGrade ? "{$barGrade} ({$percentage}%)" : "{$percentage}%" }}</span></div>
-        <div class="mt-2 h-2 rounded-full bg-gray-100"><div class="h-2 rounded-full bg-crimson" style="width: {{ $percentage }}%"></div></div>
+        <div class="flex justify-between text-sm"><span>{{ $label }}</span><span class="font-semibold">{{ $barGrade ? "{$barGrade->label()} ({$percentage}%)" : "{$percentage}%" }}</span></div>
+        <div class="mt-2 h-2 rounded-full bg-gray-100"><div class="h-2 rounded-full bg-crimson" style="width: {{ $percentage }}%{{ $barGrade ? "; background: {$barGrade->hexColor()}" : '' }}"></div></div>
       </div>
     @endforeach
   </div>

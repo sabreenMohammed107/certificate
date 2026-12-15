@@ -53,7 +53,7 @@ enum InterviewGrade: string
     }
 
     /**
-     * Solid color for the grade in the PDF report (matches the card colors on the certificate page).
+     * Solid color for the grade in the PDF report and the overall progress bar (matches the card colors on the certificate page).
      */
     public function hexColor(): string
     {

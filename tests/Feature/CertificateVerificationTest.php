@@ -147,7 +147,7 @@ class CertificateVerificationTest extends TestCase
 
         $expected === null
             ? $response->assertDontSee('Overall Progress')
-            : $response->assertSeeInOrder(['Overall Progress', "{$grade} ({$expected}%)", "width: {$expected}%"], false);
+            : $response->assertSeeInOrder(['Overall Progress', "{$grade} ({$expected}%)", "width: {$expected}%; background: ".InterviewGrade::fromPercentage($expected)->hexColor()], false);
     }
 
     public function test_students_without_a_photo_get_the_default_avatar_for_their_gender(): void
