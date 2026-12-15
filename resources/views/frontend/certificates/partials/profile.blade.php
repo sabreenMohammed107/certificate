@@ -1,11 +1,11 @@
 {{-- Personal data --}}
 <section @class(['rounded-2xl border border-gray-200 bg-white p-6 shadow-sm', 'lg:col-span-3' => ! $hasPerformance])>
   <div class="flex items-center gap-4">
-    {{-- Avatar: shows initials if the image is missing or fails to load --}}
+    {{-- Avatar: photo, else the default for the gender; initials if neither exists or the image fails to load --}}
     <div class="relative h-16 w-16 shrink-0">
-      <div class="absolute inset-0 grid place-items-center rounded-full bg-crimson text-xl font-semibold text-white">{{ $student->initials }}</div>
-      @if ($student->avatar_url)
-        <img src="{{ $student->avatar_url }}" alt="{{ $student->full_name }}" class="absolute inset-0 h-full w-full rounded-full object-cover" onerror="this.remove()" />
+      <div class="absolute inset-px grid place-items-center rounded-full bg-crimson text-xl font-semibold text-white">{{ $student->initials }}</div>
+      @if ($student->display_avatar_url)
+        <img src="{{ $student->display_avatar_url }}" alt="{{ $student->full_name }}" class="absolute inset-0 h-full w-full rounded-full object-cover" onerror="this.remove()" />
       @endif
     </div>
     <h2 class="text-lg font-semibold">{{ $student->full_name }}</h2>

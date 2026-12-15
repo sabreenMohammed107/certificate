@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\Gender;
 use Database\Factories\StudentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
@@ -11,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-#[Fillable(['full_name', 'email', 'phone', 'linkedin_url', 'github_url', 'avatar_path', 'cv_path'])]
+#[Fillable(['full_name', 'gender', 'email', 'phone', 'linkedin_url', 'github_url', 'avatar_path', 'cv_path'])]
 class Student extends Model
 {
     /** @use HasFactory<StudentFactory> */
@@ -31,6 +32,16 @@ class Student extends Model
     }
 
     /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'gender' => Gender::class,
+        ];
+    }
+
+    /**
      * @return HasMany<Certificate, $this>
      */
     public function certificates(): HasMany
@@ -39,7 +50,7 @@ class Student extends Model
     }
 
     /**
-     * First letters of the first two names (e.g. "Mariam Adel Hassan" → "MA"), shown when no avatar exists.
+     * First letters of the first two names (e.g. "Mariam Adel Hassan" → "MA"), shown when there is no avatar to display.
      */
     protected function initials(): Attribute
     {
@@ -54,6 +65,14 @@ class Student extends Model
     protected function avatarUrl(): Attribute
     {
         return Attribute::get(fn (): ?string => $this->avatar_path ? Storage::disk('public')->url($this->avatar_path) : null);
+    }
+
+    /**
+     * Picture to display: the uploaded photo, else the default avatar for the student's gender.
+     */
+    protected function displayAvatarUrl(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->avatar_url ?? ($this->gender ? asset($this->gender->avatarPath()) : null));
     }
 
     protected function whatsappUrl(): Attribute

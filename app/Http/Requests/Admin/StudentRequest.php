@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Admin;
 
+use App\Enums\Gender;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -25,6 +26,7 @@ class StudentRequest extends FormRequest
     {
         return [
             'full_name' => ['required', 'string', 'max:255'],
+            'gender' => ['nullable', Rule::enum(Gender::class)],
             'email' => ['nullable', 'email', 'max:255', Rule::unique('students')->ignore($this->route('student'))],
             'phone' => ['nullable', 'string', 'max:30', 'regex:/^\+?[0-9\s-]+$/'],
             'linkedin_url' => ['nullable', 'url:http,https', 'max:255'],

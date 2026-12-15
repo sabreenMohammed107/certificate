@@ -14,13 +14,11 @@
   <h2 class="font-serif text-2xl font-semibold">Performance</h2>
 
   <div class="mt-6 space-y-5">
-    @foreach ($report::PROGRESS_METRICS as $field => $label)
-      @isset($report->{$field})
-        <div>
-          <div class="flex justify-between text-sm"><span>{{ $label }}</span><span class="font-semibold">{{ $report->{$field} }}%</span></div>
-          <div class="mt-2 h-2 rounded-full bg-gray-100"><div class="h-2 rounded-full bg-crimson" style="width: {{ $report->{$field} }}%"></div></div>
-        </div>
-      @endisset
+    @foreach ($report->progressBars() as $label => $percentage)
+      <div>
+        <div class="flex justify-between text-sm"><span>{{ $label }}</span><span class="font-semibold">{{ $percentage }}%</span></div>
+        <div class="mt-2 h-2 rounded-full bg-gray-100"><div class="h-2 rounded-full bg-crimson" style="width: {{ $percentage }}%"></div></div>
+      </div>
     @endforeach
   </div>
 

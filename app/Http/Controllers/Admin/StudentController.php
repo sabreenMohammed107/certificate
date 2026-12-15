@@ -95,7 +95,7 @@ class StudentController extends Controller
 
     private function save(StudentRequest $request, Student $student): Student
     {
-        $student->fill($request->safe()->only(['full_name', 'email', 'phone', 'linkedin_url', 'github_url']));
+        $student->fill($request->safe()->only(['full_name', 'gender', 'email', 'phone', 'linkedin_url', 'github_url']));
         $student->avatar_path = $this->replaceUpload($request, 'avatar', $student->avatar_path, 'avatars', 'public');
         $student->cv_path = $this->replaceUpload($request, 'cv', $student->cv_path, 'cvs', 'local');
         $student->save();

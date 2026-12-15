@@ -32,9 +32,9 @@
                 <td class="px-6 py-3">
                   <div class="flex items-center gap-3">
                     <div class="relative h-9 w-9 shrink-0">
-                      <div class="absolute inset-0 grid place-items-center rounded-full bg-crimson text-xs font-semibold text-white">{{ $student->initials }}</div>
-                      @if ($student->avatar_url)
-                        <img src="{{ $student->avatar_url }}" alt="" class="absolute inset-0 h-full w-full rounded-full object-cover" onerror="this.remove()" />
+                      <div class="absolute inset-px grid place-items-center rounded-full bg-crimson text-xs font-semibold text-white">{{ $student->initials }}</div>
+                      @if ($student->display_avatar_url)
+                        <img src="{{ $student->display_avatar_url }}" alt="" class="absolute inset-0 h-full w-full rounded-full object-cover" onerror="this.remove()" />
                       @endif
                     </div>
                     <span class="font-semibold">{{ $student->full_name }}</span>

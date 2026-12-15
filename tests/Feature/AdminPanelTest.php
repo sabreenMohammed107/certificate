@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Gender;
 use App\Enums\InterviewGrade;
 use App\Models\Certificate;
 use App\Models\Course;
@@ -227,6 +228,22 @@ class AdminPanelTest extends TestCase
         $response = $this->actingAs($admin)->get($certificateUrl)->assertOk();
         $this->assertStringStartsWith('inline', $response->headers->get('Content-Disposition'));
         $this->assertSame('%PDF-1.4 certificate', $response->streamedContent());
+    }
+
+    public function test_admin_can_set_a_student_gender(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $student = Student::factory()->create(['gender' => null]);
+
+        $this->actingAs($admin)
+            ->put(route('admin.students.update', $student), ['full_name' => $student->full_name, 'gender' => 'other'])
+            ->assertSessionHasErrors('gender');
+
+        $this->actingAs($admin)
+            ->put(route('admin.students.update', $student), ['full_name' => $student->full_name, 'gender' => 'female'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(Gender::Female, $student->fresh()->gender);
     }
 
     public function test_student_cv_can_be_viewed_from_the_edit_page(): void

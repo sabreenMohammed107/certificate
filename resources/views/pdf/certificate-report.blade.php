@@ -69,16 +69,14 @@
       <h2>Performance</h2>
 
       <table>
-        @foreach ($report::PROGRESS_METRICS as $field => $label)
-          @isset($report->{$field})
-            <tr class="bar-row">
-              <td class="bar-label">{{ $label }}</td>
-              <td>
-                <div class="bar-track"><div class="bar-fill" style="width: {{ $report->{$field} }}%"></div></div>
-              </td>
-              <td class="bar-value">{{ $report->{$field} }}%</td>
-            </tr>
-          @endisset
+        @foreach ($report->progressBars() as $label => $percentage)
+          <tr class="bar-row">
+            <td class="bar-label">{{ $label }}</td>
+            <td>
+              <div class="bar-track"><div class="bar-fill" style="width: {{ $percentage }}%"></div></div>
+            </td>
+            <td class="bar-value">{{ $percentage }}%</td>
+          </tr>
         @endforeach
       </table>
 

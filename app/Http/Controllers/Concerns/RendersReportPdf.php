@@ -20,6 +20,7 @@ trait RendersReportPdf
         $certificate->loadMissing(['student', 'course', 'report']);
 
         $avatarPath = $certificate->student->avatar_path;
+        $defaultAvatarPath = $certificate->student->gender?->avatarPath();
 
         return Pdf::loadView('pdf.certificate-report', [
             'certificate' => $certificate,
@@ -28,7 +29,7 @@ trait RendersReportPdf
             'logoPath' => public_path('assets/images/logo-print.png'),
             'avatarPath' => $avatarPath && Storage::disk('public')->exists($avatarPath)
                 ? Storage::disk('public')->path($avatarPath)
-                : null,
+                : ($defaultAvatarPath ? public_path($defaultAvatarPath) : null),
         ])->setPaper('a4');
     }
 

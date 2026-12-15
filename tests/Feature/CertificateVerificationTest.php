@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Gender;
 use App\Enums\InterviewGrade;
 use App\Http\Controllers\Concerns\RendersReportPdf;
 use App\Models\Certificate;
@@ -10,6 +11,7 @@ use App\Models\PerformanceReport;
 use App\Models\Student;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
@@ -82,7 +84,7 @@ class CertificateVerificationTest extends TestCase
             'issued_on' => '2026-09-12',
         ]);
         PerformanceReport::factory()->for($certificate)->create([
-            'attendance' => 96,
+            'lab_assignments' => 96,
             'interview_grade' => InterviewGrade::VeryGood,
             'interview_note' => 'Clear thinker with strong fundamentals.',
             'interviewer_name' => 'Omar Fathy',
@@ -102,6 +104,63 @@ class CertificateVerificationTest extends TestCase
             ->assertDontSee('grade-perfect', false)
             ->assertSee('Clear thinker with strong fundamentals.')
             ->assertSee('Omar Fathy');
+    }
+
+    /**
+     * @return array<string, array{?int, ?int, ?int, ?int}>
+     */
+    public static function overallProgressScores(): array
+    {
+        return [
+            'all three' => [75, 94, 75, 81],
+            'half rounds up' => [93, 92, null, 93],
+            'no mid exam' => [null, 82, 75, 79],
+            'single score' => [63, null, null, 63],
+            'zero still counts' => [0, 80, null, 40],
+            'no scores' => [null, null, null, null],
+        ];
+    }
+
+    #[DataProvider('overallProgressScores')]
+    public function test_overall_progress_averages_only_the_available_scores(?int $midExam, ?int $finalExam, ?int $interview, ?int $expected): void
+    {
+        $certificate = Certificate::factory()->create();
+        $report = PerformanceReport::factory()->for($certificate)->create([
+            'attendance' => 88,
+            'lab_assignments' => null,
+            'case_study_assignments' => null,
+            'mid_exam' => $midExam,
+            'final_exam' => $finalExam,
+            'interview_grade' => InterviewGrade::Good,
+            'interview_score' => $interview,
+        ]);
+
+        $this->assertSame($expected, $report->overall_progress);
+
+        $response = $this->get(route('certificates.show', $certificate->code))->assertOk()->assertDontSee('Attendance');
+
+        $expected === null
+            ? $response->assertDontSee('Overall Progress')
+            : $response->assertSeeInOrder(['Overall Progress', "{$expected}%", "width: {$expected}%"], false);
+    }
+
+    public function test_students_without_a_photo_get_the_default_avatar_for_their_gender(): void
+    {
+        Storage::fake('public');
+        $student = Student::factory()->create(['gender' => Gender::Female]);
+        $certificate = Certificate::factory()->for($student)->create();
+        $url = route('certificates.show', $certificate->code);
+
+        $this->get($url)->assertSee('avatars/female.png', false)->assertDontSee('avatars/male.png', false);
+
+        $student->update(['gender' => Gender::Male]);
+        $this->get($url)->assertSee('avatars/male.png', false);
+
+        $student->update(['avatar_path' => 'avatars/photo.jpg']);
+        $this->get($url)->assertSee('avatars/photo.jpg', false)->assertDontSee('avatars/male.png', false);
+
+        $student->update(['avatar_path' => null, 'gender' => null]);
+        $this->get($url)->assertDontSee('avatars/', false)->assertSee($student->initials);
     }
 
     public function test_interview_video_is_a_click_to_load_youtube_embed(): void
@@ -261,7 +320,7 @@ class CertificateVerificationTest extends TestCase
         $student = Student::factory()->create(['full_name' => 'Mariam Adel Hassan', 'email' => 'mariam@example.com']);
         $certificate = Certificate::factory()->for($student)->create(['code' => 'CERT-50002']);
         PerformanceReport::factory()->for($certificate)->create([
-            'attendance' => 96,
+            'lab_assignments' => 96,
             'final_exam' => 91,
             'interview_grade' => InterviewGrade::Excellent,
             'interview_note' => 'Clear thinker.',

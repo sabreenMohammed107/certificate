@@ -29,7 +29,6 @@ class PerformanceReport extends Model
      * @var array<string, string>
      */
     public const PROGRESS_METRICS = [
-        'attendance' => 'Attendance',
         'lab_assignments' => 'Lab Assignments',
         'case_study_assignments' => 'Case Study Assignments',
     ];
@@ -54,6 +53,13 @@ class PerformanceReport extends Model
         'final-exam' => 'final_exam_report_path',
         'interview' => 'interview_report_path',
     ];
+
+    /**
+     * Percentages averaged into the overall progress; missing ones are left out.
+     *
+     * @var list<string>
+     */
+    public const OVERALL_PROGRESS_METRICS = ['mid_exam', 'final_exam', 'interview_score'];
 
     protected static function booted(): void
     {
@@ -88,6 +94,32 @@ class PerformanceReport extends Model
     public function certificate(): BelongsTo
     {
         return $this->belongsTo(Certificate::class);
+    }
+
+    /**
+     * Average of the available mid exam, final exam and interview percentages, or null when there are none.
+     */
+    protected function overallProgress(): Attribute
+    {
+        return Attribute::get(function (): ?int {
+            $average = collect($this->only(self::OVERALL_PROGRESS_METRICS))->whereNotNull()->avg();
+
+            return $average === null ? null : (int) round($average);
+        });
+    }
+
+    /**
+     * Labels and percentages of the progress bars that have a value, overall progress first.
+     *
+     * @return array<string, int>
+     */
+    public function progressBars(): array
+    {
+        return collect(self::PROGRESS_METRICS)
+            ->mapWithKeys(fn (string $label, string $field): array => [$label => $this->{$field}])
+            ->prepend($this->overall_progress, 'Overall Progress')
+            ->whereNotNull()
+            ->all();
     }
 
     /**
